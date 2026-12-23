@@ -49,21 +49,21 @@
     const { useState, useEffect, useMemo } = React;
 
     // ------------------------------------------------------------------
-    // CONFIGURATION — Studio profile, exhibitions, and Google Sheet sync
+    // CONFIGURATION — Studio profile, exhibitions, and ForWebSite tab
     // ------------------------------------------------------------------
     const CONFIG = {
       artistName: "S. Vipinachandran",
       gallerySubtitle: "Original Paintings & Works on Canvas",
       sheetId: "1srHU73rlfgcX06mEwT3lNpFBDT-wDi2e2YxjyHPOVT8",
-      sheetGid: "1545933951",
+      sheetGid: "1317295453", // ForWebSite tab
       contactEmail: "svipinachandran2012@gmail.com",
       whatsappNumber: "919411948346",
       phoneDisplay: "+91 94119 48346",
       studioLocation: "Vattiyoorkavu, Thiruvananthapuram, Kerala",
       studioAddress:
         "Chamoli, VKRA 143/A, TC 35/1932, Kadiyakonam Line, Vazhottukonam, Vattiyoorkavu, Thiruvananthapuram, Kerala 695 013",
-      aboutImage: "https://drive.google.com/file/d/1sBsRjt2mhbLm1p1CbvkMddF2DFhDhAVy/view",
-      aboutImageFallback: "https://drive.google.com/file/d/1sBsRjt2mhbLm1p1CbvkMddF2DFhDhAVy/view",
+      aboutImage: "https://drive.google.com/uc?export=view&id=1sBsRjt2mhbLm1p1CbvkMddF2DFhDhAVy",
+      aboutImageFallback: "https://drive.google.com/thumbnail?id=1sBsRjt2mhbLm1p1CbvkMddF2DFhDhAVy&sz=w1800",
       aboutLead:
         "Exploring memory, light, and the quiet rhythms of everyday life through layered pigment and texture.",
       aboutParagraphs: [
@@ -92,19 +92,36 @@
       ],
     };
 
-    // Fallback list using existing Drive image IDs (in case sheet is offline/loading)
-    const FALLBACK_IDS = [
-      "1sBsRjt2mhbLm1p1CbvkMddF2DFhDhAVy",
-      "1FyvLG4UacV2g0Q6D_ldKBJuqIhBCc_q5", "1xqy9PWHYlR2ENMuxCKWkOFhURduj71xt",
-      "19cPwl7gqhAA-KSeWTXdXXUd1GNg1MBm4", "19BWt5BSVvZwDRxwVTyY6FBcPmKKDk2Mp",
-      "164ZDGx3mm27cG2VOY0cO1X961FJal1Rj", "1Pqreo0KtGps81rrLmjvDLUOfZ1bYjDK7",
-      "1JMTRZPB2i_b7sP4LIvFbNN-bbahat0N7", "16VcUzUs3ZAB-4VwiGh5oLiJLGUT-96k6",
-      "1BwwpL53kwhkmCXRmsWjr6XaDQyleAbeJ", "1J7LVlQcCHrlM7ucf-7zgOOiwIDi60W8a",
-      "1wIcbv9X04h2ijnMEz6nSpBkTl_wo5Hzc", "1OoktTtCFu5Ni60G5bH_vo31X5ie96EkJ",
-      "1P_fC3S3gpFIOL2f0gCPKegqZsSZSWV-A", "1ZFByyOXxUXANq_r2y9zA3RwrwyxpWCHz",
-      "14NGTRLeiDmINQB2kt6ZkPUy1z8A_v3jp", "1LDArW7GJA07kypbOq1da9bBJH1Ey94BI",
-      "12sXYL1oNRRXIE22Dx1WHpmMYw508VU-a", "17A5YQDGLJ-EzuV6wg2NC5rSv9AmDuRA2",
-      "1L4ShRnHwEXEx__6hyeU0SzO1qzoFmYif", "1icbjy8pjym3sIerSnH2tTT10O91tAkA9",
+    // Built-in dataset matching the ForWebSite tab (used as fallback if offline)
+    const FALLBACK_ROWS = [
+      {
+        id: "1FyvLG4UacV2g0Q6D_ldKBJuqIhBCc_q5",
+        name: "Alakanda",
+        size: "20 x 30",
+        medium: "Mix Media",
+        year: "1995",
+        tags: ["Landscape"],
+        notes: "I did this painting in my times in Chamoli, Uttarakhand. I was with Weavers Service Centre, Government of India.\n\nChamoli was blessed with such scenic beauty.",
+        updated: "12/23/2026",
+      },
+      { id: "1xqy9PWHYlR2ENMuxCKWkOFhURduj71xt", name: "Wind", size: "20 x 43", medium: "Oil on Canvas", year: "2019", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "19cPwl7gqhAA-KSeWTXdXXUd1GNg1MBm4", name: "Lights", size: "36 x 48", medium: "Oil on Canvas", year: "2023", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "19BWt5BSVvZwDRxwVTyY6FBcPmKKDk2Mp", name: "Wind", size: "36 x 48", medium: "Oil on Canvas", year: "2023", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "164ZDGx3mm27cG2VOY0cO1X961FJal1Rj", name: "Wind", size: "36 x 48", medium: "Oil on Canvas", year: "2023", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "1Pqreo0KtGps81rrLmjvDLUOfZ1bYjDK7", name: "Wind", size: "24 x 36", medium: "Oil on Canvas", year: "2025", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "1JMTRZPB2i_b7sP4LIvFbNN-bbahat0N7", name: "Wind", size: "36 x 36", medium: "Oil on Canvas", year: "2025", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "16VcUzUs3ZAB-4VwiGh5oLiJLGUT-96k6", name: "Whirl wind", size: "42 x 36", medium: "Oil on Canvas", year: "2025", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "1BwwpL53kwhkmCXRmsWjr6XaDQyleAbeJ", name: "Wind", size: "36 x 36", medium: "Oil on Canvas", year: "2025", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "1J7LVlQcCHrlM7ucf-7zgOOiwIDi60W8a", name: "Wind", size: "36 x 48", medium: "Oil on Canvas", year: "2025", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "1wIcbv9X04h2ijnMEz6nSpBkTl_wo5Hzc", name: "Wind", size: "36 x 48", medium: "Oil on Canvas", year: "2024", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "1OoktTtCFu5Ni60G5bH_vo31X5ie96EkJ", name: "Rainbow in wind", size: "36 x 48", medium: "Oil on Canvas", year: "2025", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "1P_fC3S3gpFIOL2f0gCPKegqZsSZSWV-A", name: "Wind", size: "24 x 36", medium: "Oil on Canvas", year: "2025", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "1ZFByyOXxUXANq_r2y9zA3RwrwyxpWCHz", name: "Wind", size: "24 x 30", medium: "Oil on Canvas", year: "2026", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "14NGTRLeiDmINQB2kt6ZkPUy1z8A_v3jp", name: "Wind", size: "20 x 24", medium: "Oil on Canvas", year: "2026", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "1LDArW7GJA07kypbOq1da9bBJH1Ey94BI", name: "Wind", size: "36 x 48", medium: "Oil on Canvas", year: "2026", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "12sXYL1oNRRXIE22Dx1WHpmMYw508VU-a", name: "Wind in desert", size: "24 x 30", medium: "Oil on Canvas", year: "2026", tags: ["Motion"], notes: "", updated: "12/23/2026" },
+      { id: "1L4ShRnHwEXEx__6hyeU0SzO1qzoFmYif", name: "Untitled No. 18", size: "", medium: "Unspecified", year: "—", tags: [], notes: "", updated: "12/23/2026" },
+      { id: "1icbjy8pjym3sIerSnH2tTT10O91tAkA9", name: "Untitled No. 19", size: "", medium: "Unspecified", year: "—", tags: [], notes: "", updated: "12/23/2026" },
     ];
 
     function parseCSV(text) {
@@ -143,6 +160,15 @@
         full: `https://drive.google.com/thumbnail?id=${driveId}&sz=w1800`,
         direct: `https://drive.google.com/uc?export=view&id=${driveId}`,
       };
+    }
+
+    function buildFallbackList() {
+      return FALLBACK_ROWS.map((item, i) => ({
+        ...item,
+        idx: i,
+        ...imgUrls(item.id),
+        viewUrl: `https://drive.google.com/file/d/${item.id}/view`,
+      }));
     }
 
     function App() {
@@ -193,14 +219,7 @@
             }
           })
           .catch(() => {
-            setPaintings(FALLBACK_IDS.map((id, i) => ({
-              id, idx: i,
-              name: `Untitled No. ${String(i + 1).padStart(2, "0")}`,
-              size: "", medium: "Unspecified", year: i === 0 ? "2026" : "—",
-              tags: [], notes: "", updated: "12/23/2026",
-              ...imgUrls(id),
-              viewUrl: `https://drive.google.com/file/d/${id}/view`,
-            })));
+            setPaintings(buildFallbackList());
             setSourceStatus("fallback");
           })
           .finally(() => setLoading(false));
@@ -401,7 +420,7 @@
                       <span>{filtered.length} {filtered.length === 1 ? "work" : "works"} displayed</span>
                       <span>
                         {sourceStatus === "live"
-                          ? "Synced with Google Sheets"
+                          ? "Synced with Google Sheets (ForWebSite)"
                           : "Showing cached catalogue"}
                       </span>
                     </div>
@@ -426,7 +445,7 @@
                       <div className="aspect-[3/4] bg-[#EFECE6] border border-stone overflow-hidden">
                         <img
                           src={CONFIG.aboutImage}
-                          alt={`Featured work by ${CONFIG.artistName}`}
+                          alt={`Featured work of ${CONFIG.artistName}`}
                           onError={(e) => { if (e.target.src !== CONFIG.aboutImageFallback) e.target.src = CONFIG.aboutImageFallback; }}
                           className="w-full h-full object-cover"
                         />
@@ -747,7 +766,7 @@
                     <p><span className="text-canvas/45 uppercase tracking-[0.15em] mr-2">Year:</span> {activeWork.year}</p>
                   </div>
                   {activeWork.notes && (
-                    <p className="text-sm text-canvas/80 font-light leading-relaxed">
+                    <p className="text-sm text-canvas/80 font-light leading-relaxed whitespace-pre-line">
                       {activeWork.notes}
                     </p>
                   )}
