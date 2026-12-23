@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>S. Vipinachandran — Art Gallery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#FAF8F5',
+            charcoal: '#1A1918',
+            muted: '#6E6A63',
+            stone: '#E8E3DC',
+            accent: '#8C6D46',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { background-color: #FAF8F5; color: #1A1918; font-family: 'Inter', sans-serif; }
+    .art-card-img { transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+    .art-card:hover .art-card-img { transform: scale(1.04); }
+    .fade-in { animation: fadeIn 0.45s ease-out both; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-accent/20">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // ------------------------------------------------------------------
+    // CONFIGURATION — Studio profile, exhibitions, and Google Sheet sync
+    // ------------------------------------------------------------------
+    const CONFIG = {
+      artistName: "S. Vipinachandran",
+      gallerySubtitle: "Original Paintings & Works on Canvas",
+      sheetId: "1srHU73rlfgcX06mEwT3lNpFBDT-wDi2e2YxjyHPOVT8",
+      sheetGid: "1545933951",
+      contactEmail: "svipinachandran2012@gmail.com",
+      whatsappNumber: "919411948346",
+      phoneDisplay: "+91 94119 48346",
+      studioLocation: "Vattiyoorkavu, Thiruvananthapuram, Kerala",
+      studioAddress:
+        "Chamoli, VKRA 143/A, TC 35/1932, Kadiyakonam Line, Vazhottukonam, Vattiyoorkavu, Thiruvananthapuram, Kerala 695 013",
+      aboutLead:
+        "Exploring memory, light, and the quiet rhythms of everyday life through layered pigment and texture.",
+      aboutParagraphs: [
+        "S. Vipinachandran (b. 1961, Thuckalay, Kanyakumari District, Tamil Nadu) is a contemporary visual artist whose practice bridges observation and introspection. A BFA graduate in Painting from the College of Fine Arts, Thiruvananthapuram (University of Kerala), he has also served as a Textile Designer with the Weavers’ Service Centre (North Zone), Ministry of Textiles, Government of India, and held a Lalit Kala Akademi, New Delhi research grant scholarship at its Regional Centre, Chennai (1988–1989). Working across diverse formats and mediums, each painting captures a stillness that invites the viewer to pause.",
+        "Every work in this archive is catalogued directly from the studio, preserving notes on medium, scale, and the year of creation. Originals and inquiries are handled directly through the studio."
+      ],
+      soloExhibitions: [
+        { year: "2023", title: "Kerala Lalithakala Akademi Art Gallery", detail: "Vyloppilli Samskrithi Bhavan, Thiruvananthapuram" },
+        { year: "2019", title: "Mohan Chalad Art Gallery, Kannur", detail: "Inaugurated by Sri Chandra Babu" },
+        { year: "2006", title: "Jawahar Kala Kendra, Jaipur", detail: "Inaugurated by Sri Nand Bharadwaj" },
+        { year: "1990", title: "House of Soviet Culture Centre / Gorky Bhavan", detail: "Thiruvananthapuram · Inaugurated by Prof. K. V. Haridasan" },
+        { year: "1984", title: "Solo Exhibition, Thuckalay", detail: "Kanyakumari District · Inaugurated by K. Saraswathi Amma" }
+      ],
+      groupExhibitions: [
+        { year: "1989", text: "National Exhibition, Rabindra Bhavan, New Delhi" },
+        { year: "1989", text: "Lalit Kala Akademi Regional Art Exhibition, Bengaluru" },
+        { year: "1984–91", text: "Kerala Lalit Kala Akademi Annual Exhibitions (1984, 1985, 1986, 1991)" },
+        { year: "1985", text: "Art Group Exhibition, Thiruvananthapuram" },
+        { year: "1983", text: "Kerala Chitra Kala Parishath Exhibition" }
+      ],
+      artCamps: [
+        { year: "1993", text: "Painters’ Camp, Kavaratti, Lakshadweep — South Zone Cultural Centre" },
+        { year: "1989", text: "Apna Utsav Painters’ Camp, Mumbai" },
+        { year: "1985", text: "Paul Lingren Printmaking Workshop, College of Fine Arts, Thiruvananthapuram" },
+        { year: "1984", text: "Art Group Thiruvananthapuram" }
+      ],
+    };
+
+    // Fallback list using existing Drive image IDs (in case sheet is offline/loading)
+    const FALLBACK_IDS = [
+      "1FyvLG4UacV2g0Q6D_ldKBJuqIhBCc_q5", "1xqy9PWHYlR2ENMuxCKWkOFhURduj71xt",
+      "19cPwl7gqhAA-KSeWTXdXXUd1GNg1MBm4", "19BWt5BSVvZwDRxwVTyY6FBcPmKKDk2Mp",
+      "164ZDGx3mm27cG2VOY0cO1X961FJal1Rj", "1Pqreo0KtGps81rrLmjvDLUOfZ1bYjDK7",
+      "1JMTRZPB2i_b7sP4LIvFbNN-bbahat0N7", "16VcUzUs3ZAB-4VwiGh5oLiJLGUT-96k6",
+      "1BwwpL53kwhkmCXRmsWjr6XaDQyleAbeJ", "1J7LVlQcCHrlM7ucf-7zgOOiwIDi60W8a",
+      "1wIcbv9X04h2ijnMEz6nSpBkTl_wo5Hzc", "1OoktTtCFu5Ni60G5bH_vo31X5ie96EkJ",
+      "1P_fC3S3gpFIOL2f0gCPKegqZsSZSWV-A", "1ZFByyOXxUXANq_r2y9zA3RwrwyxpWCHz",
+      "14NGTRLeiDmINQB2kt6ZkPUy1z8A_v3jp", "1LDArW7GJA07kypbOq1da9bBJH1Ey94BI",
+      "12sXYL1oNRRXIE22Dx1WHpmMYw508VU-a", "17A5YQDGLJ-EzuV6wg2NC5rSv9AmDuRA2",
+      "1L4ShRnHwEXEx__6hyeU0SzO1qzoFmYif", "1icbjy8pjym3sIerSnH2tTT10O91tAkA9",
+    ];
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === ',' && !inQuotes) { row.push(cell.trim()); cell = ""; }
+        else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cell.trim());
+          if (row.some(Boolean)) rows.push(row);
+          row = []; cell = "";
+        } else { cell += ch; }
+      }
+      if (cell.length || row.length) {
+        row.push(cell.trim());
+        if (row.some(Boolean)) rows.push(row);
+      }
+      return rows;
+    }
+
+    function extractDriveId(url = "") {
+      const m1 = url.match(/\/d\/([a-zA-Z0-9_-]{15,})/);
+      if (m1) return m1[1];
+      const m2 = url.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+      if (m2) return m2[1];
+      return null;
+    }
+
+    function imgUrls(driveId) {
+      return {
+        thumb: `https://drive.google.com/thumbnail?id=${driveId}&sz=w900`,
+        full: `https://drive.google.com/thumbnail?id=${driveId}&sz=w1800`,
+        direct: `https://drive.google.com/uc?export=view&id=${driveId}`,
+      };
+    }
+
+    function App() {
+      const [tab, setTab] = useState("gallery"); // "gallery" | "about" | "contact"
+      const [paintings, setPaintings] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [sourceStatus, setSourceStatus] = useState("syncing");
+      const [search, setSearch] = useState("");
+      const [selectedMedium, setSelectedMedium] = useState("All");
+      const [selectedYear, setSelectedYear] = useState("All");
+      const [activeIdx, setActiveIdx] = useState(null);
+      const [inquiryTitle, setInquiryTitle] = useState("");
+      const [contactForm, setContactForm] = useState({ name: "", email: "", message: "" });
+      const [formSent, setFormSent] = useState(false);
+
+      useEffect(() => {
+        const csvUrl = `https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:csv&gid=${CONFIG.sheetGid}`;
+        fetch(csvUrl)
+          .then((r) => {
+            if (!r.ok) throw new Error("Sheet fetch failed");
+            return r.text();
+          })
+          .then((csv) => {
+            const rows = parseCSV(csv);
+            if (rows.length < 2) throw new Error("No rows");
+            const dataRows = rows.slice(1);
+            const parsed = [];
+            dataRows.forEach((r) => {
+              const rawUrl = r[1] || r[2] || "";
+              if (rawUrl.includes(CONFIG.sheetId) || rawUrl.includes("spreadsheets/d/")) return;
+              const id = extractDriveId(rawUrl) || extractDriveId(r[2] || "");
+              if (!id) return;
+              const urls = imgUrls(id);
+              const name = (r[4] || "").trim() || `Untitled No. ${String(parsed.length + 1).padStart(2, "0")}`;
+              const size = (r[5] || "").trim();
+              const medium = (r[6] || "").trim() || "Unspecified";
+              const year = (r[7] || "").trim() || "—";
+              const tags = (r[8] || "").split(",").map((t) => t.trim()).filter(Boolean);
+              const notes = (r[9] || "").trim();
+              const updated = (r[0] || "").trim();
+              parsed.push({ id, idx: parsed.length, name, size, medium, year, tags, notes, updated, ...urls, viewUrl: rawUrl });
+            });
+            if (parsed.length > 0) {
+              setPaintings(parsed);
+              setSourceStatus("live");
+            } else {
+              throw new Error("No valid artwork rows");
+            }
+          })
+          .catch(() => {
+            setPaintings(FALLBACK_IDS.map((id, i) => ({
+              id, idx: i,
+              name: `Untitled No. ${String(i + 1).padStart(2, "0")}`,
+              size: "", medium: "Unspecified", year: i === 0 ? "2026" : "—",
+              tags: [], notes: "", updated: "12/23/2026",
+              ...imgUrls(id),
+              viewUrl: `https://drive.google.com/file/d/${id}/view`,
+            })));
+            setSourceStatus("fallback");
+          })
+          .finally(() => setLoading(false));
+      }, []);
+
+      const mediums = useMemo(() => {
+        const set = new Set(paintings.map((p) => p.medium).filter(Boolean));
+        return ["All", ...Array.from(set)];
+      }, [paintings]);
+
+      const years = useMemo(() => {
+        const set = new Set(paintings.map((p) => p.year).filter((y) => y && y !== "—"));
+        return ["All", ...Array.from(set).sort().reverse()];
+      }, [paintings]);
+
+      const filtered = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        return paintings.filter((p) => {
+          if (selectedMedium !== "All" && p.medium !== selectedMedium) return false;
+          if (selectedYear !== "All" && p.year !== selectedYear) return false;
+          if (!q) return true;
+          return (
+            p.name.toLowerCase().includes(q) ||
+            p.medium.toLowerCase().includes(q) ||
+            p.notes.toLowerCase().includes(q) ||
+            p.tags.some((t) => t.toLowerCase().includes(q))
+          );
+        });
+      }, [paintings, search, selectedMedium, selectedYear]);
+
+      useEffect(() => {
+        if (activeIdx === null) return;
+        const onKey = (e) => {
+          if (e.key === "Escape") setActiveIdx(null);
+          if (e.key === "ArrowRight") setActiveIdx((i) => (i + 1) % filtered.length);
+          if (e.key === "ArrowLeft") setActiveIdx((i) => (i - 1 + filtered.length) % filtered.length);
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+      }, [activeIdx, filtered.length]);
+
+      const activeWork = activeIdx !== null ? filtered[activeIdx] : null;
+
+      function handleInquire(work) {
+        setInquiryTitle(work.name);
+        setContactForm((f) => ({
+          ...f,
+          message: `Hello, I am interested in learning more about "${work.name}"${work.size ? ` (${work.size} in)` : ""}.`,
+        }));
+        setActiveIdx(null);
+        setTab("contact");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function handleContactSubmit(e) {
+        e.preventDefault();
+        const subject = encodeURIComponent(inquiryTitle ? `Inquiry: ${inquiryTitle}` : `Gallery Inquiry from ${contactForm.name}`);
+        const body = encodeURIComponent(`${contactForm.message}\n\nFrom: ${contactForm.name}\nEmail: ${contactForm.email}`);
+        window.location.href = `mailto:${CONFIG.contactEmail}?subject=${subject}&body=${body}`;
+        setFormSent(true);
+      }
+
+      const whatsappHref = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(
+        contactForm.message || `Hello ${CONFIG.artistName}, I would like to inquire about your paintings.`
+      )}`;
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          {/* Header */}
+          <header className="sticky top-0 z-30 bg-canvas/90 backdrop-blur-md border-b border-stone">
+            <div className="max-w-7xl mx-auto px-6 sm:px-10 h-20 flex items-center justify-between">
+              <button
+                onClick={() => { setTab("gallery"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                className="text-left group"
+              >
+                <h1 className="font-serif text-2xl sm:text-3xl tracking-tight font-medium text-charcoal">
+                  {CONFIG.artistName}
+                </h1>
+                <p className="text-[11px] uppercase tracking-[0.2em] text-muted hidden sm:block">
+                  {CONFIG.gallerySubtitle}
+                </p>
+              </button>
+
+              <nav className="flex items-center gap-6 sm:gap-9 text-xs uppercase tracking-[0.18em]">
+                {[
+                  { id: "gallery", label: "Gallery" },
+                  { id: "about", label: "About" },
+                  { id: "contact", label: "Contact" },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    onClick={() => { setTab(item.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                    className={`pb-1 transition-colors border-b ${
+                      tab === item.id
+                        ? "border-charcoal text-charcoal font-medium"
+                        : "border-transparent text-muted hover:text-charcoal"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </header>
+
+          {/* Main Content */}
+          <main className="flex-1 max-w-7xl w-full mx-auto px-6 sm:px-10 py-12 sm:py-16">
+            {/* GALLERY VIEW */}
+            {tab === "gallery" && (
+              <section className="fade-in">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 pb-8 border-b border-stone">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.22em] text-accent mb-2">
+                      Collection Archive
+                    </p>
+                    <h2 className="font-serif text-4xl sm:text-5xl font-normal text-charcoal">
+                      Selected Works
+                    </h2>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search title, tag, notes..."
+                      className="px-3.5 py-2 text-xs bg-white border border-stone rounded-none focus:outline-none focus:border-accent w-48 sm:w-56"
+                    />
+                    {mediums.length > 2 && (
+                      <select
+                        value={selectedMedium}
+                        onChange={(e) => setSelectedMedium(e.target.value)}
+                        className="px-3 py-2 text-xs bg-white border border-stone rounded-none focus:outline-none focus:border-accent"
+                      >
+                        {mediums.map((m) => <option key={m} value={m}>{m === "All" ? "All Mediums" : m}</option>)}
+                      </select>
+                    )}
+                    {years.length > 2 && (
+                      <select
+                        value={selectedYear}
+                        onChange={(e) => setSelectedYear(e.target.value)}
+                        className="px-3 py-2 text-xs bg-white border border-stone rounded-none focus:outline-none focus:border-accent"
+                      >
+                        {years.map((y) => <option key={y} value={y}>{y === "All" ? "All Years" : y}</option>)}
+                      </select>
+                    )}
+                  </div>
+                </div>
+
+                {loading ? (
+                  <div className="py-24 text-center text-sm text-muted tracking-wide">
+                    Curating gallery from studio spreadsheet...
+                  </div>
+                ) : filtered.length === 0 ? (
+                  <div className="py-24 text-center">
+                    <p className="font-serif text-2xl text-charcoal mb-2">No works match your filter.</p>
+                    <button
+                      onClick={() => { setSearch(""); setSelectedMedium("All"); setSelectedYear("All"); }}
+                      className="text-xs uppercase tracking-[0.18em] text-accent underline underline-offset-4"
+                    >
+                      Reset filters
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
+                      {filtered.map((work, i) => (
+                        <article
+                          key={work.id}
+                          onClick={() => setActiveIdx(i)}
+                          className="art-card cursor-pointer group"
+                        >
+                          <div className="aspect-[4/5] w-full bg-[#EFECE6] overflow-hidden border border-stone/70 mb-4 relative">
+                            <img
+                              src={work.thumb}
+                              alt={work.name}
+                              loading="lazy"
+                              onError={(e) => { if (e.target.src !== work.direct) e.target.src = work.direct; }}
+                              className="art-card-img w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="flex items-baseline justify-between gap-4">
+                            <h3 className="font-serif text-xl text-charcoal group-hover:text-accent transition-colors">
+                              {work.name}
+                            </h3>
+                            <span className="text-xs text-muted shrink-0">{work.year}</span>
+                          </div>
+                          <p className="text-xs text-muted mt-1 tracking-wide">
+                            {[work.medium !== "Unspecified" ? work.medium : null, work.size ? `${work.size} in` : null]
+                              .filter(Boolean)
+                              .join("  ·  ") || "Original Artwork"}
+                          </p>
+                        </article>
+                      ))}
+                    </div>
+
+                    <div className="mt-14 pt-6 border-t border-stone flex items-center justify-between text-[11px] uppercase tracking-[0.16em] text-muted">
+                      <span>{filtered.length} {filtered.length === 1 ? "work" : "works"} displayed</span>
+                      <span>
+                        {sourceStatus === "live"
+                          ? "Synced with Google Sheets"
+                          : "Showing cached catalogue"}
+                      </span>
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
+
+            {/* ABOUT THE ARTIST VIEW */}
+            {tab === "about" && (
+              <section className="fade-in max-w-6xl mx-auto space-y-20">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.22em] text-accent mb-3">
+                    The Artist
+                  </p>
+                  <h2 className="font-serif text-4xl sm:text-5xl text-charcoal mb-10">
+                    {CONFIG.artistName}
+                  </h2>
+
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-14 items-start">
+                    <div className="md:col-span-5">
+                      <div className="aspect-[3/4] bg-[#EFECE6] border border-stone overflow-hidden">
+                        {paintings[0] ? (
+                          <img
+                            src={paintings[0].full}
+                            alt={`Featured work by ${CONFIG.artistName}`}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-xs text-muted">
+                            Featured Work
+                          </div>
+                        )}
+                      </div>
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-muted mt-3">
+                        b. 1961 · {CONFIG.studioLocation}
+                      </p>
+                    </div>
+
+                    <div className="md:col-span-7 space-y-6">
+                      <p className="font-serif text-2xl sm:text-3xl leading-snug text-charcoal italic">
+                        “{CONFIG.aboutLead}”
+                      </p>
+                      <div className="h-px w-16 bg-accent/60"></div>
+                      {CONFIG.aboutParagraphs.map((para, i) => (
+                        <p key={i} className="text-sm sm:text-base leading-relaxed text-muted font-light">
+                          {para}
+                        </p>
+                      ))}
+
+                      <div className="pt-6 grid grid-cols-2 sm:grid-cols-3 gap-6 border-t border-stone">
+                        <div>
+                          <p className="text-[11px] uppercase tracking-[0.18em] text-muted mb-1">Born</p>
+                          <p className="font-serif text-2xl text-charcoal">1961</p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] uppercase tracking-[0.18em] text-muted mb-1">Catalogued Works</p>
+                          <p className="font-serif text-2xl text-charcoal">{paintings.length}</p>
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                          <p className="text-[11px] uppercase tracking-[0.18em] text-muted mb-1">Solo Shows</p>
+                          <p className="font-serif text-2xl text-charcoal">{CONFIG.soloExhibitions.length}</p>
+                        </div>
+                      </div>
+
+                      <div className="pt-4">
+                        <button
+                          onClick={() => { setTab("contact"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                          className="px-7 py-3 bg-charcoal text-canvas text-xs uppercase tracking-[0.2em] hover:bg-accent transition-colors"
+                        >
+                          Inquire or Commission
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border-t border-stone pt-16">
+                  <p className="text-[11px] uppercase tracking-[0.22em] text-accent mb-2">
+                    Curriculum Vitae
+                  </p>
+                  <h3 className="font-serif text-3xl sm:text-4xl text-charcoal mb-10">
+                    Artist Particulars & Archive Profile
+                  </h3>
+
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-12 border-b border-stone text-sm">
+                    <div className="md:col-span-4 space-y-5">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.18em] text-muted mb-1">Born</p>
+                        <p className="text-charcoal leading-relaxed">
+                          1961, Thuckalay, Kanyakumari District, Tamil Nadu
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.18em] text-muted mb-1">Education</p>
+                        <p className="text-charcoal leading-relaxed">
+                          BFA in Painting, College of Fine Arts, Thiruvananthapuram (University of Kerala)
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="md:col-span-8">
+                      <p className="text-[11px] uppercase tracking-[0.18em] text-muted mb-1">
+                        Fellowships & Experience
+                      </p>
+                      <ul className="space-y-3 text-charcoal leading-relaxed">
+                        <li className="flex gap-3">
+                          <span className="text-accent shrink-0">—</span>
+                          <span>Research Grant Scholarship, Lalit Kala Akademi, New Delhi (Regional Centre, Chennai, 1988–1989)</span>
+                        </li>
+                        <li className="flex gap-3">
+                          <span className="text-accent shrink-0">—</span>
+                          <span>Textile Designer, Weavers’ Service Centre (North Zone), Ministry of Textiles, Government of India</span>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="py-12 border-b border-stone">
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-muted mb-6">
+                      Solo Exhibitions
+                    </p>
+                    <div className="divide-y divide-stone/70">
+                      {CONFIG.soloExhibitions.map((ex, i) => (
+                        <div key={i} className="py-4 grid grid-cols-12 gap-4 items-baseline">
+                          <span className="col-span-3 sm:col-span-2 font-serif text-xl text-accent">
+                            {ex.year}
+                          </span>
+                          <div className="col-span-9 sm:col-span-10">
+                            <p className="text-sm sm:text-base text-charcoal font-normal">{ex.title}</p>
+                            <p className="text-xs text-muted mt-0.5 font-light">{ex.detail}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-12 py-12 border-b border-stone">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.2em] text-muted mb-6">
+                        Selected Group Exhibitions
+                      </p>
+                      <ul className="space-y-4">
+                        {CONFIG.groupExhibitions.map((item, i) => (
+                          <li key={i} className="flex gap-4 items-baseline text-sm">
+                            <span className="font-serif text-lg text-accent w-16 shrink-0">{item.year}</span>
+                            <span className="text-charcoal font-light leading-relaxed">{item.text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.2em] text-muted mb-6">
+                        Art Camps & Workshops
+                      </p>
+                      <ul className="space-y-4">
+                        {CONFIG.artCamps.map((item, i) => (
+                          <li key={i} className="flex gap-4 items-baseline text-sm">
+                            <span className="font-serif text-lg text-accent w-16 shrink-0">{item.year}</span>
+                            <span className="text-charcoal font-light leading-relaxed">{item.text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="mt-12 bg-white border border-stone p-8 sm:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+                    <div className="md:col-span-8 space-y-2">
+                      <p className="text-[11px] uppercase tracking-[0.2em] text-accent">
+                        Studio & Contact
+                      </p>
+                      <p className="font-serif text-2xl text-charcoal">
+                        {CONFIG.artistName} Studio
+                      </p>
+                      <p className="text-sm text-muted font-light leading-relaxed">
+                        {CONFIG.studioAddress}
+                      </p>
+                    </div>
+                    <div className="md:col-span-4 space-y-2 text-sm md:text-right">
+                      <p>
+                        <a href={`tel:${CONFIG.phoneDisplay.replace(/\s+/g, "")}`} className="text-charcoal hover:text-accent transition-colors">
+                          {CONFIG.phoneDisplay}
+                        </a>
+                      </p>
+                      <p>
+                        <a href={`mailto:${CONFIG.contactEmail}`} className="text-charcoal hover:text-accent transition-colors break-all">
+                          {CONFIG.contactEmail}
+                        </a>
+                      </p>
+                      <p className="pt-2">
+                        <a
+                          href={whatsappHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-block text-xs uppercase tracking-[0.18em] text-accent underline underline-offset-4 hover:text-charcoal transition-colors"
+                        >
+                          WhatsApp Studio ↗
+                        </a>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* CONTACT VIEW */}
+            {tab === "contact" && (
+              <section className="fade-in max-w-4xl mx-auto">
+                <p className="text-[11px] uppercase tracking-[0.22em] text-accent mb-3">
+                  Inquiries & Commissions
+                </p>
+                <h2 className="font-serif text-4xl sm:text-5xl text-charcoal mb-4">
+                  Contact the Studio
+                </h2>
+                <p className="text-sm text-muted font-light mb-12 max-w-xl">
+                  For pricing, availability, private viewings, or commissioned works, send a note below or reach out directly via phone or WhatsApp.
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-12">
+                  <form onSubmit={handleContactSubmit} className="md:col-span-7 space-y-5">
+                    {inquiryTitle && (
+                      <div className="px-4 py-3 bg-stone/40 border-l-2 border-accent text-xs flex justify-between items-center">
+                        <span>Inquiring about: <strong>{inquiryTitle}</strong></span>
+                        <button type="button" onClick={() => setInquiryTitle("")} className="text-muted hover:text-charcoal">✕</button>
+                      </div>
+                    )}
+                    <div>
+                      <label className="block text-[11px] uppercase tracking-[0.18em] text-muted mb-2">Your Name</label>
+                      <input
+                        required
+                        type="text"
+                        value={contactForm.name}
+                        onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                        className="w-full px-4 py-3 bg-white border border-stone text-sm focus:outline-none focus:border-accent"
+                        placeholder="Full name"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] uppercase tracking-[0.18em] text-muted mb-2">Email Address</label>
+                      <input
+                        required
+                        type="email"
+                        value={contactForm.email}
+                        onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                        className="w-full px-4 py-3 bg-white border border-stone text-sm focus:outline-none focus:border-accent"
+                        placeholder="you@example.com"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] uppercase tracking-[0.18em] text-muted mb-2">Message</label>
+                      <textarea
+                        required
+                        rows="5"
+                        value={contactForm.message}
+                        onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                        className="w-full px-4 py-3 bg-white border border-stone text-sm focus:outline-none focus:border-accent resize-none"
+                        placeholder="Tell us which painting you are interested in, or describe a commission..."
+                      ></textarea>
+                    </div>
+                    <div className="flex flex-wrap gap-4 pt-2">
+                      <button
+                        type="submit"
+                        className="px-7 py-3 bg-charcoal text-canvas text-xs uppercase tracking-[0.2em] hover:bg-accent transition-colors"
+                      >
+                        Send Email Inquiry
+                      </button>
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-7 py-3 border border-charcoal text-charcoal text-xs uppercase tracking-[0.2em] hover:bg-stone/50 transition-colors"
+                      >
+                        Message on WhatsApp
+                      </a>
+                    </div>
+                    {formSent && (
+                      <p className="text-xs text-accent pt-2">Your email client has been opened with your inquiry.</p>
+                    )}
+                  </form>
+
+                  <div className="md:col-span-5 space-y-6 border-t md:border-t-0 md:border-l border-stone pt-8 md:pt-0 md:pl-10">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.18em] text-muted mb-1">Studio Address</p>
+                      <p className="text-sm text-charcoal leading-relaxed">{CONFIG.studioAddress}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.18em] text-muted mb-1">Mobile</p>
+                      <a href={`tel:${CONFIG.phoneDisplay.replace(/\s+/g, "")}`} className="text-sm text-charcoal hover:text-accent">
+                        {CONFIG.phoneDisplay}
+                      </a>
+                    </div>
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.18em] text-muted mb-1">Email</p>
+                      <a href={`mailto:${CONFIG.contactEmail}`} className="text-sm text-charcoal hover:text-accent break-all">
+                        {CONFIG.contactEmail}
+                      </a>
+                    </div>
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.18em] text-muted mb-1">Direct Line</p>
+                      <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="text-sm text-charcoal hover:text-accent">
+                        WhatsApp Studio Chat ↗
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+          </main>
+
+          {/* Detail View / Lightbox Modal */}
+          {activeWork && (
+            <div
+              className="fixed inset-0 z-50 bg-charcoal/95 text-canvas flex items-center justify-center p-4 sm:p-8"
+              onClick={() => setActiveIdx(null)}
+            >
+              <button
+                onClick={() => setActiveIdx(null)}
+                className="fixed top-6 right-6 text-canvas/70 hover:text-canvas text-2xl font-light z-50"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+
+              <div
+                className="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center max-h-[90vh] overflow-y-auto"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="lg:col-span-8 flex items-center justify-center bg-black/30 p-3 sm:p-6">
+                  <img
+                    src={activeWork.full}
+                    alt={activeWork.name}
+                    onError={(e) => { if (e.target.src !== activeWork.direct) e.target.src = activeWork.direct; }}
+                    className="max-h-[72vh] w-auto object-contain shadow-2xl"
+                  />
+                </div>
+
+                <div className="lg:col-span-4 space-y-5 px-2">
+                  <p className="text-[11px] uppercase tracking-[0.22em] text-canvas/50">
+                    Work {activeIdx + 1} of {filtered.length}
+                  </p>
+                  <h3 className="font-serif text-3xl sm:text-4xl leading-tight">
+                    {activeWork.name}
+                  </h3>
+                  <div className="space-y-2 text-xs tracking-wide text-canvas/75 border-y border-canvas/15 py-4">
+                    <p><span className="text-canvas/45 uppercase tracking-[0.15em] mr-2">Medium:</span> {activeWork.medium}</p>
+                    <p><span className="text-canvas/45 uppercase tracking-[0.15em] mr-2">Size:</span> {activeWork.size ? `${activeWork.size} inches` : "—"}</p>
+                    <p><span className="text-canvas/45 uppercase tracking-[0.15em] mr-2">Year:</span> {activeWork.year}</p>
+                  </div>
+                  {activeWork.notes && (
+                    <p className="text-sm text-canvas/80 font-light leading-relaxed">
+                      {activeWork.notes}
+                    </p>
+                  )}
+                  {activeWork.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {activeWork.tags.map((t) => (
+                        <span key={t} className="text-[10px] uppercase tracking-[0.15em] px-2.5 py-1 border border-canvas/25 text-canvas/70">
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="pt-3 flex flex-wrap gap-3">
+                    <button
+                      onClick={() => handleInquire(activeWork)}
+                      className="px-6 py-3 bg-canvas text-charcoal text-xs uppercase tracking-[0.2em] hover:bg-accent hover:text-canvas transition-colors"
+                    >
+                      Inquire About This Work
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-6 pt-4 text-xs uppercase tracking-[0.18em] text-canvas/60">
+                    <button
+                      onClick={() => setActiveIdx((activeIdx - 1 + filtered.length) % filtered.length)}
+                      className="hover:text-canvas"
+                    >
+                      ← Prev
+                    </button>
+                    <button
+                      onClick={() => setActiveIdx((activeIdx + 1) % filtered.length)}
+                      className="hover:text-canvas"
+                    >
+                      Next →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Footer */}
+          <footer className="border-t border-stone py-8 text-center text-[11px] uppercase tracking-[0.18em] text-muted">
+            © {new Date().getFullYear()} {CONFIG.artistName} — All Rights Reserved
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
