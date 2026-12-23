@@ -286,6 +286,18 @@
         contactForm.message || `Hello ${CONFIG.artistName}, I would like to inquire about your paintings.`
       )}`;
 
+      const siteUrl = window.location.href.split("#")[0];
+      const aboutPageUrl = `${siteUrl}#about`;
+      const siteInviteShareHref = `https://wa.me/?text=${encodeURIComponent(
+        `Visit the art gallery of ${CONFIG.artistName} (b. 1961) — contemporary visual artist, BFA in Painting (College of Fine Arts, Thiruvananthapuram), former Textile Designer with the Weavers’ Service Centre, and Lalit Kala Akademi research grant scholar.\n\nExplore the gallery: ${siteUrl}\nAbout the Artist: ${aboutPageUrl}`
+      )}`;
+
+      const paintingShareHref = activeWork
+        ? `https://wa.me/?text=${encodeURIComponent(
+            `Painting by ${CONFIG.artistName}: "${activeWork.name}"\nMedium: ${activeWork.medium}\nSize: ${activeWork.size ? `${activeWork.size} inches` : "—"}\nYear: ${activeWork.year}${activeWork.notes ? `\nNotes: ${activeWork.notes}` : ""}\nView: ${siteUrl}`
+          )}`
+        : "";
+
       return (
         <div className="min-h-screen flex flex-col">
           {/* Header */}
@@ -416,6 +428,35 @@
                       ))}
                     </div>
 
+                    <div className="mt-12 bg-white border border-stone p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                      <div className="space-y-1.5 max-w-2xl">
+                        <p className="text-[11px] uppercase tracking-[0.2em] text-accent">
+                          Share on WhatsApp
+                        </p>
+                        <p className="font-serif text-2xl text-charcoal">
+                          Invite Someone to Visit {CONFIG.artistName}’s Gallery
+                        </p>
+                        <p className="text-xs sm:text-sm text-muted font-light leading-relaxed">
+                          S. Vipinachandran (b. 1961) is a contemporary visual artist, BFA graduate from the College of Fine Arts, Thiruvananthapuram, former Textile Designer with the Weavers’ Service Centre, and Lalit Kala Akademi research grant scholar.{" "}
+                          <a
+                            href="#about"
+                            onClick={(e) => { e.preventDefault(); setTab("about"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                            className="text-charcoal underline underline-offset-4 hover:text-accent"
+                          >
+                            About Us
+                          </a>
+                        </p>
+                      </div>
+                      <a
+                        href={siteInviteShareHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-6 py-3 bg-charcoal text-canvas text-xs uppercase tracking-[0.2em] hover:bg-accent transition-colors shrink-0 text-center"
+                      >
+                        Share via WhatsApp ↗
+                      </a>
+                    </div>
+
                     <div className="mt-14 pt-6 border-t border-stone flex items-center justify-between text-[11px] uppercase tracking-[0.16em] text-muted">
                       <span>{filtered.length} {filtered.length === 1 ? "work" : "works"} displayed</span>
                       <span>
@@ -431,7 +472,7 @@
 
             {/* ABOUT THE ARTIST VIEW */}
             {tab === "about" && (
-              <section className="fade-in max-w-6xl mx-auto space-y-20">
+              <section id="about" className="fade-in max-w-6xl mx-auto space-y-20">
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.22em] text-accent mb-3">
                     The Artist
@@ -787,6 +828,22 @@
                       Inquire About This Work
                     </button>
                   </div>
+                  <a
+                    href={paintingShareHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block border border-canvas/20 bg-black/25 hover:bg-black/40 transition-colors p-4 space-y-1"
+                  >
+                    <p className="text-[10px] uppercase tracking-[0.2em] text-accent">
+                      Share Painting on WhatsApp ↗
+                    </p>
+                    <p className="font-serif text-lg text-canvas leading-snug">
+                      {activeWork.name}
+                    </p>
+                    <p className="text-[11px] text-canvas/65 font-light">
+                      {[activeWork.medium, activeWork.size ? `${activeWork.size} in` : null, activeWork.year !== "—" ? activeWork.year : null].filter(Boolean).join(" · ")}
+                    </p>
+                  </a>
                   <div className="flex items-center gap-6 pt-4 text-xs uppercase tracking-[0.18em] text-canvas/60">
                     <button
                       onClick={() => setActiveIdx((activeIdx - 1 + filtered.length) % filtered.length)}
