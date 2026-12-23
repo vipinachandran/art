@@ -250,6 +250,12 @@
         });
       }, [paintings, search, selectedMedium, selectedYear]);
 
+      const randomFeaturedWork = useMemo(() => {
+        if (filtered.length === 0) return null;
+        const randomIdx = Math.floor(Math.random() * filtered.length);
+        return filtered[randomIdx];
+      }, [filtered]);
+
       useEffect(() => {
         if (activeIdx === null) return;
         const onKey = (e) => {
@@ -288,10 +294,11 @@
 
       const siteUrl = window.location.href.split("#")[0];
       const aboutPageUrl = `${siteUrl}#about`;
-      const lastDisplayedWork = filtered.length > 0 ? filtered[filtered.length - 1] : null;
-      const lastWorkImageUrl = lastDisplayedWork ? lastDisplayedWork.direct : "";
+      const featuredBlock = randomFeaturedWork
+        ? `\n\n*Featured Painting of S Vipanachandran*\n${randomFeaturedWork.direct}\n\n*${randomFeaturedWork.name}*\n${randomFeaturedWork.size ? `${randomFeaturedWork.size} inches` : "—"}\n${randomFeaturedWork.medium}\n${randomFeaturedWork.year}`
+        : "";
       const siteInviteShareHref = `https://wa.me/?text=${encodeURIComponent(
-        `Visit the art gallery of ${CONFIG.artistName} (b. 1961) — contemporary visual artist, BFA in Painting (College of Fine Arts, Thiruvananthapuram), former Textile Designer with the Weavers’ Service Centre, and Lalit Kala Akademi research grant scholar.\n\nExplore the gallery: ${siteUrl}\n\nAbout the Artist: ${aboutPageUrl}${lastWorkImageUrl ? `\n\nFeatured Image: ${lastWorkImageUrl}` : ""}`
+        `Visit the art gallery of ${CONFIG.artistName} (b. 1961) — contemporary visual artist, BFA in Painting (College of Fine Arts, Thiruvananthapuram), former Textile Designer with the Weavers’ Service Centre, and Lalit Kala Akademi research grant scholar.\n\nExplore the gallery: ${siteUrl}\n\nAbout the Artist: ${aboutPageUrl}${featuredBlock}`
       )}`;
 
       const paintingShareHref = activeWork
